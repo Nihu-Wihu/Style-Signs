@@ -2,7 +2,8 @@
 
 Demo-->
 
-![Screenshot of the Styles & Signs output](screenshot.png)
+<img width="540" height="292" alt="Screenshot2026-12-035 08 03PM" src="https://github.com/user-attachments/assets/17b3a622-0003-470a-8534-4d20d40fb259" />
+
 
 ### Overview
 In this Python machine learning project, I built and trained a Multi-Layer Perceptron (`MLPClassifier`) neural network using **pandas** and **scikit-learn** to classify 28×28 grayscale images of American Sign Language (ASL) hand signs from the balanced **SignMNIST** dataset. By normalizing pixel values, tuning the hidden layer architecture, and evaluating predictions with a confusion matrix, I analyzed how well a neural network distinguishes between similar hand shapes.
