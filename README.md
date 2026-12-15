@@ -1,6 +1,6 @@
 # Styles & Signs: American Sign Language Classifier
 
-**Demo (.zip):** https://github.com
+**Demo (.zip):** https://github.com/Nihu-Wihu/Style-Signs/archive/refs/heads/main.zip
 
 ### How to Run the Demo
 1. Download and unzip the project using the **Demo** link above.
