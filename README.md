@@ -1,15 +1,6 @@
 # Styles & Signs: American Sign Language Classifier
 
-**Demo (.zip):** https://github.com/Nihu-Wihu/Style-Signs/archive/refs/heads/main.zip
-
-### How to Run the Demo
-1. Download and unzip the project using the **Demo** link above.
-2. Open a terminal inside the unzipped `Style-Signs-main` folder.
-3. Install the required libraries and run the script:
-   ```bash
-   pip install -r requirements.txt
-   python main.py
-   ```
+**Demo:** https://nihu-wihu.github.io/Style-Signs/
 
 <img width="540" height="292" alt="Screenshot2026-12-035 08 03PM" src="https://github.com/user-attachments/assets/17b3a622-0003-470a-8534-4d20d40fb259" />
 
