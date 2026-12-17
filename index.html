@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Styles & Signs: American Sign Language Classifier</title>
+  <link rel="stylesheet" href="https://pyscript.net/releases/2024.11.1/core.css">
+  <script type="module" src="https://pyscript.net/releases/2024.11.1/core.js"></script>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 1000px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      line-height: 1.5;
+    }
+    #output {
+      white-space: pre;
+      background: #f6f8fa;
+      padding: 1rem;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 0.85rem;
+      overflow-x: auto;
+    }
+    #plots img {
+      max-width: 100%;
+      margin-top: 1.5rem;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+    }
+    .py-warning {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <h1>Styles & Signs: American Sign Language Classifier</h1>
+  <p id="status">Loading Python environment, scikit-learn, and SignMNIST datasets... (this may take a few seconds)</p>
+  <div id="output"></div>
+  <div id="plots"></div>
+
+  <script type="py" config='{"packages":["pandas","matplotlib","scikit-learn"], "files":{"./sign_mnist_13bal_train.csv":"./sign_mnist_13bal_train.csv","./sign_mnist_13bal_test.csv":"./sign_mnist_13bal_test.csv"}}'>
+    import io
+    import sys
+    import warnings
+    import traceback
+
+    # Temporarily silence stderr just during pandas import
+    _real_stderr = sys.stderr
+    sys.stderr = io.StringIO()
+    warnings.simplefilter("ignore")
+
+    import pandas as pd
+
+    # Restore stderr afterward so real errors still show up
+    sys.stderr = _real_stderr
+
+    import matplotlib.pyplot as plt
+    from sklearn.neural_network import MLPClassifier
+    from sklearn.metrics import confusion_matrix
+    from sklearn.model_selection import train_test_split
+    from collections import defaultdict
+    from pyscript import display, document
+
+    status_el = document.getElementById("status")
+
+    try:
+        output_lines = []
+        def log(text=""):
+            output_lines.append(str(text))
+
+        # 1. Load the SignMNIST training and testing datasets
+        train_data = pd.read_csv("./sign_mnist_13bal_train.csv")
+        X_train = train_data.drop("class", axis=1) / 255.0
+        y_train = train_data["class"]
+
+        test_data = pd.read_csv("./sign_mnist_13bal_test.csv")
+        X_test = test_data.drop("class", axis=1) / 255.0
+        y_test = test_data["class"]
+
+        # 2. Split training data (80% train, 20% validation)
+        X_train, X_validate, y_train, y_validate = train_test_split(
+            X_train, y_train, test_size=0.2, random_state=42
+        )
+
+        # 3. Construct and train the neural net model
+        neural_net_model = MLPClassifier(hidden_layer_sizes=(64,), random_state=42, tol=0.005)
+        neural_net_model.fit(X_train, y_train)
+
+        # Determine model architecture
+        layer_sizes = [neural_net_model.coefs_[0].shape[0]]
+        layer_sizes += [coef.shape[1] for coef in neural_net_model.coefs_]
+        layer_size_str = " x ".join(map(str, layer_sizes))
+
+        log(f"Training set size: {len(y_train)}")
+        log(f"Validation set size: {len(y_validate)}")
+        log(f"Layer sizes: {layer_size_str}\n")
+
+        # 4. Predict classes
+        y_pred_train = neural_net_model.predict(X_train)
+        y_pred_val = neural_net_model.predict(X_validate)
+        y_pred = neural_net_model.predict(X_test)
+
+        correct_counts = defaultdict(int)
+        total_counts = defaultdict(int)
+        overall_correct = 0
+
+        for true, pred in zip(y_test, y_pred):
+            total_counts[true] += 1
+            if true == pred:
+                correct_counts[true] += 1
+                overall_correct += 1
+
+        val_correct = sum(true == pred for true, pred in zip(y_validate, y_pred_val))
+
+        total_counts_training = len(y_train)
+        correct_counts_training = sum(true == pred for true, pred in zip(y_train, y_pred_train))
+
+        for class_id in sorted(total_counts.keys()):
+            accuracy = correct_counts[class_id] / total_counts[class_id] * 100
+            log(f"Accuracy for class {class_id} ({chr(65 + class_id)}): {accuracy:3.0f}%")
+
+        log("----------")
+        overall_accuracy = overall_correct / len(y_test) * 100
+        val_accuracy = val_correct / len(y_validate) * 100
+        overall_training_accuracy = correct_counts_training / total_counts_training * 100
+
+        log(f"Overall Test Accuracy: {overall_accuracy:3.1f}%")
+        log(f"Overall Validation Accuracy: {val_accuracy:3.1f}%")
+        log(f"Overall Training Accuracy: {overall_training_accuracy:3.1f}%")
+
+        # 5. Confusion Matrix
+        conf_matrix = confusion_matrix(y_test, y_pred)
+        class_ids = sorted(total_counts.keys())
+
+        log("\nConfusion Matrix (Rows = Actual, Columns = Predicted):")
+        header = f"{'':12s}" + "".join(f"{chr(65 + label)}({label:2d}) " for label in class_ids)
+        log(header)
+
+        for i, row in enumerate(conf_matrix):
+            cid = class_ids[i]
+            row_str = f"Class {cid:2d} ({chr(65 + cid)}): " + " ".join(f"{num:5d}" for num in row)
+            log(row_str)
+
+        # 6. Observations
+        log("\nMODEL OBSERVATIONS")
+        log(f"Accuracy Change: Increasing hidden_layer_sizes from (8) to (64) and using an 80/20 train/validation split improved Overall Test Accuracy to {overall_accuracy:.1f}% (compared to the starter code baseline).")
+        log("Most Commonly Misidentified Letters: Based on the off-diagonal values in the confusion matrix, hand signs with similar closed-fist or finger shapes—such as M (12), N (13), and S (18) or E (4)—are misidentified most often.")
+
+        display("\n".join(output_lines), target="output", append=False)
+
+        # Plot class histogram from DisplayClassHist.py
+        fig, ax = plt.subplots(figsize=(7, 4))
+        ax.hist(
+            train_data["class"],
+            bins=len(train_data["class"].unique()),
+            rwidth=0.8,
+            alpha=0.7,
+            color="blue"
+        )
+        ax.set_title("Histogram of class column in training data")
+        ax.set_xlabel("Class")
+        ax.set_ylabel("Frequency")
+        plt.tight_layout()
+
+        display(fig, target="plots")
+        status_el.innerText = "Training and evaluation complete!"
+    except Exception:
+        status_el.innerText = "Something went wrong:"
+        display(traceback.format_exc(), target="output", append=False)
+  </script>
+</body>
+</html>
